@@ -1,0 +1,18 @@
+/*
+ * Clockify Reports Plugin Styles
+ */
+
+.clockify-report-view {
+    font-family: var(--font-interface);
+    padding: var(--size-4-4);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+
+    /* This is the key to constraining the report's size */
+    max-width: 700px;
+    /* This ensures it centers nicely if the note is wider */
+    margin-left: auto;
+    margin-right: auto;
+}

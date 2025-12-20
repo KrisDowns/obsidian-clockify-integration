@@ -1,0 +1,10 @@
+{
+	"id": "obsidian-clockify-reports",
+	"name": "Clockify Reports",
+	"version": "0.1.0",
+	"minAppVersion": "1.0.0",
+	"description": "Render Clockify time tracking reports inside your Obsidian notes.",
+	"author": "krisdowns",
+	"authorUrl": "https://github.com/krisdowns/obsidian-clockify-integration",
+	"isDesktopOnly": false
+}

@@ -1,0 +1,26 @@
+{
+  "name": "obsidian-clockify-reports",
+  "version": "0.1.0",
+  "description": "A lightweight plugin to render Clockify time tracking reports inside Obsidian.",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "author": "krisdowns",
+  "license": "GPL-3.0-or-later",
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^3.1.1",
+    "@tsconfig/svelte": "^5.0.4",
+    "obsidian": "^1.6.3",
+    "svelte": "^4.2.18",
+    "svelte-preprocess": "^5.1.4",
+    "tslib": "^2.6.3",
+    "typescript": "^5.5.2",
+    "vite": "^5.3.1"
+  },
+  "dependencies": {
+    "moment": "^2.29.4"
+  }
+}
