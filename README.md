@@ -20,10 +20,6 @@ A lightweight Obsidian plugin that renders beautiful Clockify time tracking repo
 3. Reload Obsidian
 4. Enable the plugin in Settings → Community Plugins
 
-### From Community Plugins (Coming Soon)
-
-Search for "Clockify Reports" in Obsidian's Community Plugins browser.
-
 ## Setup
 
 1. **Get Your Clockify API Key**
