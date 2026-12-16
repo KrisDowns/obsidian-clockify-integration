@@ -1,14 +1,20 @@
 <script lang="ts">
 	import { millisecondsToTimeString } from '../../../util/millisecondsToTimeString';
 
-	export let projects: any[];
+	import { earnings } from '../../../util/formatCurrency';
+	import type { LocalReport } from '../../../reports/localReport';
+
+	export let projects: LocalReport['groups'];
+	export let paid: boolean;
+	export let groupBy: string;
 	export let totalTime: number;
 </script>
 
 <div class="project-summary-list">
 	<!-- Header Row -->
 	<div class="list-header">
-		<div class="project-col">Project</div>
+		<div class="project-col">{groupBy === 'tag' ? 'Tag' : groupBy === 'client' ? 'Client' : 'Project'}</div>
+		{#if paid}<div class="time-col">Earnings</div>{/if}
 		<div class="time-col">Time</div>
 		<div class="percent-col">Percent</div>
 	</div>
@@ -19,11 +25,12 @@
 			<div class="list-row">
 				<div class="project-col">
 					<span class="project-color-dot" style="background-color: {project.color || '#9A9A9A'}" />
-					<span class="project-name">{project.title.project}</span>
-					{#if project.title.client}
-						<span class="client-name">&bull; {project.title.client}</span>
+					<span class="project-name">{project.name}</span>
+					{#if project.client}
+						<span class="client-name">&bull; {project.client}</span>
 					{/if}
 				</div>
+				{#if paid}<div class="time-col">{earnings(project)}</div>{/if}
 				<div class="time-col">{millisecondsToTimeString(project.time)}</div>
 				<div class="percent-col">{((project.time / totalTime) * 100).toFixed(1)}%</div>
 			</div>
@@ -36,11 +43,13 @@
 <style>
 	.project-summary-list {
 		width: 100%;
+		overflow-x: auto;
 	}
 	.list-header,
 	.list-row {
 		display: flex;
 		align-items: baseline;
+		min-width: 28rem;
 		padding: 0.5rem 0.25rem;
 		border-bottom: 1px solid var(--background-modifier-border);
 		/* This is the key change: Use 'gap' for spacing */

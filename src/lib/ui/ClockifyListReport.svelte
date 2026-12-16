@@ -1,70 +1,38 @@
 <script lang="ts">
 	import type { ReportQuery } from '../reports/ReportQuery';
-	import type { TimeEntry } from '../services/ClockifyService';
+	import { dailyProjects, type LocalReport } from '../reports/localReport';
 	import { millisecondsToTimeString } from '../util/millisecondsToTimeString';
-	import { parseISODuration } from '../util/parseISODuration';
-	import { formatCurrency } from '../util/formatCurrency';
+	import { earnings } from '../util/formatCurrency';
 	import ReportBlockHeader from './components/ReportBlockHeader.svelte';
 
-	export let entries: TimeEntry[];
+	export let report: LocalReport;
 	export let query: ReportQuery;
-
-	const totalTime = entries.reduce((sum, entry) => sum + parseISODuration(entry.timeInterval.duration), 0);
+	const totalTime = report.totals.time;
 	const totalTimeString = millisecondsToTimeString(totalTime);
-
-	function calculateEntryEarnings(entry: TimeEntry): number {
-		if (!entry.billable || !entry.project?.billable || !entry.project.hourlyRate) {
-			return 0;
-		}
-		const hours = parseISODuration(entry.timeInterval.duration) / (1000 * 60 * 60);
-		const rate = entry.project.hourlyRate.amount;
-		return (rate / 100) * hours;
-	}
-
-	function calculateProjectEarnings(projectEntries: TimeEntry[]): number {
-		return projectEntries.reduce((sum, e) => sum + calculateEntryEarnings(e), 0);
-	}
-
-	const totalEarnings = entries.reduce((sum, e) => sum + calculateEntryEarnings(e), 0);
-	const totalEarningsString = totalEarnings > 0 ? formatCurrency(totalEarnings * 100, entries.find(e => e.project?.hourlyRate?.currency)?.project.hourlyRate.currency) : '';
-
-	const entriesByProject: { [key: string]: TimeEntry[] } = {};
-	for (const entry of entries) {
-		const projectId = entry.project?.id || 'no-project';
-		if (!entriesByProject[projectId]) {
-			entriesByProject[projectId] = [];
-		}
-		entriesByProject[projectId].push(entry);
-	}
+	const totalEarningsString = report.paid ? earnings(report.totals) : '';
+	const daily = query.interval.start.isSame(query.interval.end, 'day');
+	const projects = daily ? [...report.groups].sort((a,b) => b.time - a.time) : report.groups;
+	const clients = [...new Set(projects.map(p => p.client).filter(Boolean))];
 </script>
 
 <div class="clockify-report-view">
 	<ReportBlockHeader title={query.title} totalTracked={totalTimeString} totalEarned={totalEarningsString} />
 
 	<div class="list-report-body">
-		{#if entries.length > 0}
-			{#each Object.values(entriesByProject) as projectEntries (projectEntries[0].project?.id || 'no-project')}
-				{@const project = projectEntries[0].project}
-				{@const projectTotalTime = projectEntries.reduce((sum, e) => sum + parseISODuration(e.timeInterval.duration), 0)}
-				{@const projectTotalEarnings = calculateProjectEarnings(projectEntries)}
-
+		{#if report.groups.length > 0}
+			{#each projects as project (project.id)}
 				<div class="project-header-row">
 					<div class="project-name">
-						{#if project}
-							<span class="project-color-dot" style="background-color: {project.color || '#9A9A9A'}" />
-							{project.name}
-						{:else}
-							No Project
-						{/if}
+						<span class="project-color-dot" style="background-color: {project.color || '#9A9A9A'}" />
+						{project.name}
 					</div>
-					<!-- This new container groups the totals -->
 					<div class="project-totals">
-						<div class="earned">{formatCurrency(projectTotalEarnings * 100, project?.hourlyRate?.currency)}</div>
-						<div class="duration">{millisecondsToTimeString(projectTotalTime)}</div>
+						{#if report.paid}<div class="earned">{earnings(project)}</div>{/if}
+						<div class="duration">{millisecondsToTimeString(project.time)}</div>
 					</div>
 				</div>
 
-				{#each projectEntries as entry (entry.id)}
+				{#each project.entries as entry (entry.id)}
 					<div class="time-entry-row">
 						<div class="description">{entry.description || '(no description)'}</div>
 						<div class="tags">
@@ -72,12 +40,8 @@
 								<span class="tag-item">{tag.name}</span>
 							{/each}
 						</div>
-						<div class="earned-indicator">
-							{#if entry.billable}
-								<span title="Billable">✓</span>
-							{/if}
-						</div>
-						<div class="duration">{millisecondsToTimeString(parseISODuration(entry.timeInterval.duration))}</div>
+						{#if report.paid}<div class="earned">{earnings(entry)}</div>{/if}
+						<div class="duration">{millisecondsToTimeString(entry.time)}</div>
 					</div>
 				{/each}
 			{/each}
@@ -85,9 +49,24 @@
 			<div class="no-entries">No time entries found for this period.</div>
 		{/if}
 	</div>
+	{#if daily}
+		<ul class="daily-totals">
+			<li>Total hours for the day: <strong>{totalTimeString}</strong></li>
+			{#if report.paid && clients.length}<li>Clients: {clients.join(', ')}</li>{/if}
+			<li>{query.workspace === 'learning' ? 'Main topics / projects' : 'Main projects'}:
+				{#each dailyProjects(projects, query.workspace) as project, i}
+					{i ? ' · ' : ''}{project.name} ({millisecondsToTimeString(project.time)})
+				{:else}
+					None
+				{/each}
+			</li>
+			{#if report.paid}<li>Money earned: <strong>{totalEarningsString || 'No completed entries'}</strong></li>{/if}
+		</ul>
+	{/if}
 </div>
 
 <style>
+	.daily-totals { white-space: normal; overflow-wrap: anywhere; }
 	.list-report-body { margin-top: 1rem; max-height: 400px; overflow-y: auto; padding-right: 0.5rem; }
 	.project-header-row, .time-entry-row { display: flex; align-items: center; padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--background-modifier-border); }
 
@@ -117,7 +96,6 @@
 	.tag-item { background-color: var(--background-modifier-hover); padding: 0.1rem 0.4rem; border-radius: var(--radius-s); font-size: 0.7rem; }
 	.duration, .earned { font-family: var(--font-monospace); color: var(--text-normal); flex-shrink: 0; }
 	.earned { width: auto; /* Allow width to be flexible */ text-align: right; }
-	.earned-indicator { width: 20px; text-align: center; color: var(--text-success); }
 	.duration { width: 80px; text-align: right; }
 	.no-entries { text-align: center; padding: 2rem; color: var(--text-muted); font-style: italic; }
 </style>

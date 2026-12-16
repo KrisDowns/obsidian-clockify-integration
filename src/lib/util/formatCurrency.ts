@@ -1,16 +1,9 @@
-// This utility function formats a currency amount from the smallest unit
-// (e.g., cents) into a standard currency string.
+import { roundedCents, type Totals } from '../reports/localReport';
 
-export function formatCurrency(amountInCents: number, currency: string): string {
-    if (amountInCents === null || amountInCents === undefined || isNaN(amountInCents)) {
-        return '';
-    }
+const usd = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
 
-    const amount = amountInCents / 100;
-
-    // Use the Intl.NumberFormat for robust, locale-aware currency formatting.
-    return new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency: currency || 'USD', // Default to USD if currency is not specified
-    }).format(amount);
+export function earnings(total: Totals): string {
+    if (!total.time) return '';
+    if (total.amount === null) return 'Unrated';
+    return usd.format(roundedCents(total.amount) / 100) + (total.unrated ? ' (rated only)' : '');
 }

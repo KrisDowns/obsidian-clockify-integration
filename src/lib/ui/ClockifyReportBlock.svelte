@@ -12,11 +12,9 @@
 
 	let reportPromise: Promise<any>;
 
-	onMount(() => {
-		// --- DEBUGGING STEP ---
-		// This will print the query object that the component receives.
-		console.log('Query received by report block:', query);
-		// --- END DEBUGGING ---
+	onMount(refresh);
+
+	function refresh() {
 
 		const service = new ClockifyService(plugin.settings.clockifyApiKey);
 		const workspaceId =
@@ -27,13 +25,9 @@
 		if (!workspaceId) {
 			reportPromise = Promise.reject(new Error(`Workspace "${query.workspace}" is not configured.`));
 		} else {
-			if (query.queryType === 'list') {
-				reportPromise = service.getDetailedReport(query, workspaceId);
-			} else {
-				reportPromise = service.getSummaryReport(query, workspaceId);
-			}
+			reportPromise = service.getReport(query, workspaceId, plugin.settings.workWorkspace);
 		}
-	});
+	}
 </script>
 
 {#if reportPromise}
@@ -43,12 +37,16 @@
 		{#if query.queryType === 'summary'}
 			<ClockifySummaryReport report={result} {query} />
 		{:else if query.queryType === 'list'}
-			<ClockifyListReport entries={result} {query} />
+			<ClockifyListReport report={result} {query} />
 		{/if}
-	{:catch error}
+		{#if query.queryType === 'list' && query.interval.start.isSame(query.interval.end, 'day')}
+			<button type="button" on:click={refresh}>Refresh Clockify</button>
+		{/if}
+	{:catch}
 		<div class="clockify-error">
 			<strong>Report Error:</strong>
-			<p>{error.message}</p>
+			<p>Check your API key, workspace settings and Clockify request limits.</p>
+			<button type="button" on:click={refresh}>Retry</button>
 		</div>
 	{/await}
 {/if}

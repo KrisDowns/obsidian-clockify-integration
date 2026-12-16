@@ -2,7 +2,6 @@ import { Keyword, type Token, type TokenType } from './types';
 import { tokenize } from './Tokenize';
 import { parseQueryInterval } from './parseQueryInterval';
 import { parseQueryType } from './parseQueryType';
-import { parseWorkspace } from './parseWorkspace';
 import { parseGroupBy } from './parseGroupBy';
 
 export class Parser {
@@ -42,14 +41,12 @@ export class Parser {
         );
 
         if (workspaceTokenIndex !== -1) {
-            const keyword = this.tokens[workspaceTokenIndex];
-            const value = this.tokens[workspaceTokenIndex + 1];
-
-            if (value && value.type === 'WORD' && (value.value === 'work' || value.value === 'learning')) {
-                this.query.workspace = value.value;
-                // Remove the two tokens (e.g., "WORKSPACE", "learning") from the stream.
-                this.tokens.splice(workspaceTokenIndex, 2);
+            const workspace = this.tokens[workspaceTokenIndex + 1]?.value.toLowerCase();
+            if (workspace !== 'work' && workspace !== 'learning') {
+                throw this.error('Expected work or learning after WORKSPACE');
             }
+            this.query.workspace = workspace;
+            this.tokens.splice(workspaceTokenIndex, 2);
         }
     }
 

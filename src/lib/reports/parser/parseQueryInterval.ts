@@ -62,7 +62,7 @@ export function parseQueryInterval(p: Parser) {
         const date = moment(dateToken.value, 'YYYY-MM-DD');
         if (date.isValid()) {
             p.query.interval = {
-                start: date.startOf('day'),
+                start: date.clone().startOf('day'),
                 end: date.endOf('day'),
             };
         } else {
